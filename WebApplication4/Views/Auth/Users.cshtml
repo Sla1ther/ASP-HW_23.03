@@ -1,0 +1,32 @@
+@model List<WebApplication4.Models.User>
+<h2>Users List</h2>
+
+@if (Model == null || Model.Count == 0)
+{
+    <p>No users found.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Email</th>
+                <th>Password (Hashed)</th>
+                <th>Salt</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model)
+            {
+                <tr>
+                    <td>@user.Id</td>
+                    <td>@user.Email</td>
+                    <td>@user.PasswordHash</td>
+                    <td>@user.salt</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+<a href="@Url.Action("Register", "Auth")" class="btn btn-primary">Register New User</a>
