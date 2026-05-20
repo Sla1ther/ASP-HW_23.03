@@ -11,17 +11,17 @@ namespace WebApplication4.Services
         const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         private List<User> _users = new List<User>();
         private int id = 1;
-        public void Register(RegisterDto registrDto)
+        public void Register(RegisterDto dto)
         {
-            if (_users.Any(u => u.Email == registrDto.Email))
+            if (_users.Any(u => u.Email == dto.Email))
                 throw new InvalidOperationException("Email already registered.");
-            var salt = GenerateSalt(16);
+            string salt = GenerateSalt(32);
             _users.Add(new User
             {
                 Id = id++,
-                Email = registrDto.Email,
+                Email = dto.Email,
+                PasswordHash = ReturnHashPassword(dto.Password, salt),
                 salt = salt,
-                PasswordHash = ReturnHashPassword(registrDto.Password, salt)
             });
         }
         public List<User> GetUsers()
@@ -35,18 +35,38 @@ namespace WebApplication4.Services
 
             return VerifyPassword(loginDto.Password, user.salt, user.PasswordHash);
         }
+        // my method
         private string ReturnHashPassword(string pass, string salt)
         {
-            byte[] saltBytes = Encoding.UTF8.GetBytes(salt);
+            byte[] argon2Hash = ApplyArgon2(pass, salt);
 
-            using (var kdf = new Rfc2898DeriveBytes(pass, saltBytes, 100_000, HashAlgorithmName.SHA256))
+            string argon2Base64 = Convert.ToBase64String(argon2Hash);
+            string rotatedHash = RotateCharacterIndices(argon2Base64);
+
+            byte[] rotatedBytes = Encoding.UTF8.GetBytes(rotatedHash);
+            using (var sha256 = SHA256.Create())
             {
-                byte[] hash = kdf.GetBytes(32);
-                return Convert.ToBase64String(hash);
+                byte[] finalHash = sha256.ComputeHash(rotatedBytes);
+                return Convert.ToBase64String(finalHash);
             }
-
         }
 
+
+        
+
+        private string RotateCharacterIndices(string input)
+        {
+            var result = new StringBuilder();
+            for (int i = 0; i < input.Length; i++)
+            {
+                char currentChar = input[i];
+                int rotationShift = (i / 2) % 256;
+                int charValue = (int)currentChar;
+                int rotatedValue = ((charValue + rotationShift) % 256);
+                result.Append((char)rotatedValue);
+            }
+            return result.ToString();
+        }
 
         private byte[] ApplyArgon2(string data, string salt)
         {
@@ -62,11 +82,16 @@ namespace WebApplication4.Services
             };
             return argon2.GetBytes(32);
         }
-        private bool VerifyPassword(string enteredPassword, string salt, string storedHash)
+
+        private bool VerifyPassword(string pass, string salt, string hashed)
         {
-            string hashOfEnteredPassword = ReturnHashPassword(enteredPassword, salt);
-            return hashOfEnteredPassword == storedHash;
+            string tmpHash = ReturnHashPassword(pass, salt);
+            return tmpHash == hashed;
         }
+
+        
+
+        
         private string GenerateSalt(int count_of_nums)
         {
             var random = new Random();
