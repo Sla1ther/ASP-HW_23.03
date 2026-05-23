@@ -1,3 +1,7 @@
+using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 using WebApplication4.Services.Interfaces;
 using WebApplication4.Services;
 
@@ -8,36 +12,51 @@ namespace WebApplication4
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-
-            // Add services to the container.
+            builder.Services.AddRazorPages();
             builder.Services.AddControllersWithViews();
-            builder.Services.AddSingleton<IAuthService, AuthServiceWithHash>();
+            builder.Services.AddEndpointsApiExplorer();
 
-            var app = builder.Build();
+            builder.Services.AddScoped<IAuthService, AuthServiceWithHash>();
 
-
-            // Configure the HTTP request pipeline.
-            if (!app.Environment.IsDevelopment())
+            builder.Services.AddSwaggerGen(c =>
             {
-                app.UseExceptionHandler("/Home/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-                app.UseHsts();
-            }
+                c.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
+                {
+                    Title = "PetID API",
+                    Version = "v1"
+                });
+            });
 
+            var jwtkey = builder.Configuration["Jwt:key"];
+            var jwtIssuer = builder.Configuration["Jwt:issuer"];
+            var jwtAudience = builder.Configuration["Jwt:audience"];
+
+            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(
+                elem =>
+                {
+                    elem.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidateAudience = true,
+                        ValidateLifetime = true,
+                        ValidateIssuerSigningKey = true,
+                        ValidIssuer = jwtIssuer,
+                        ValidAudience = jwtAudience,
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtkey))
+                    };
+                });
+
+            builder.Services.AddAuthorization();
+            var app = builder.Build();
+            app.UseSwagger();
+            app.UseSwaggerUI();
             app.UseHttpsRedirection();
-            app.UseStaticFiles();
 
-            app.UseRouting();
-
+            app.UseAuthentication();
             app.UseAuthorization();
 
+            app.MapRazorPages();
             app.MapControllers();
-
-            
-            app.MapControllerRoute(
-                name: "default",
-                pattern: "{controller=Home}/{action=Index}/{id?}")
-                .WithStaticAssets();
 
             app.Run();
         }

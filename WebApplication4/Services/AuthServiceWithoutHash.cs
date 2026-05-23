@@ -14,7 +14,6 @@ namespace WebApplication4.Services
             var user = new User
             {
                 Id = id++,
-                Username = registrDto.Email,
                 Password = registrDto.Password
             };
             users.Add(user);
@@ -27,7 +26,7 @@ namespace WebApplication4.Services
 
         public bool Login(LoginDto loginDto)
         {
-            var user = users.FirstOrDefault(u => u.Username == loginDto.Email && u.Password == loginDto.Password);
+            var user = users.FirstOrDefault(u => u.Email == loginDto.Email && u.Password == loginDto.Password);
             return user != null;
         }
     }

@@ -89,17 +89,20 @@ namespace WebApplication4.Services
             return tmpHash == hashed;
         }
 
-        
+        private string MakeCodePass(string pass)
+        {
+            return Convert.ToBase64String(Encoding.UTF8.GetBytes(pass));
+        }
 
-        
+
         private string GenerateSalt(int count_of_nums)
         {
-            var random = new Random();
             var line = new StringBuilder();
 
             for (int i = 0; i < count_of_nums; i++)
-                line.Append(chars[random.Next(chars.Length)]);
-
+            {
+                line.Append(chars[new Random().Next(chars.Length)]);
+            }
             return line.ToString();
 
         }
